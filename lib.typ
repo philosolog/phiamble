@@ -42,5 +42,6 @@
 #import "blocks/mod.typ" as blocks
 #import "core/mod.typ" as core
 #import "style/mod.typ" as style
-#import "math/mod.typ" as math
+// Not `math`: a glob import would replace the built-in `math` module.
+#import "math/mod.typ" as maths
 #import "utils/mod.typ" as utils

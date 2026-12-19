@@ -24,10 +24,16 @@
 	"exercise",
 )
 
+// Blocks rendered as figures count with their figure's own counter, so the
+// printed number, `@`-references and outlines all read the same value.
+// Exercises are not figures and keep a plain named counter.
 #let counters = {
 	let result = (:)
 	for name in counter_names {
-		result.insert(name, counter(name))
+		result.insert(
+			name,
+			if name == "exercise" { counter(name) } else { counter(figure.where(kind: name)) },
+		)
 	}
 	result
 }

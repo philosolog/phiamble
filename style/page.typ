@@ -72,6 +72,10 @@
 
 	// Math styling
 	set math.equation(numbering: "(1)")
+	// `lim` takes its limits underneath, inline too. This lives here because a
+	// show rule at the top of an imported module never reaches the importer, and
+	// the selector must compare against content (`[lim]`), not a string.
+	show math.op.where(text: [lim]): it => math.limits(it)
 	show math.equation: set text(font: main_math_font, fill: colors.text)
 
 	// Links — Blue underlined

@@ -20,8 +20,8 @@ with_local_equations,
 	ref: none,
 	of: none,
 ) = {
-	if not continued and num == none { problem_counter.step() }
-	figure(
+	// Numbered by the figure's own counter; see `create_numbered_environment`.
+	let rendered = (
 		context {
 			let prior_ref = resolve_block_ref("problem", of: of, continued: continued)
 			if continued and prior_ref == none {
@@ -102,11 +102,21 @@ with_local_equations,
 					),
 				)
 			]
-		},
-		kind: "problem",
-		supplement: "Problem",
-		numbering: if num != none { _ => num } else { "1" },
+		}
 	)
+	if continued {
+		rendered
+	} else {
+		figure(
+			{
+				rendered
+				if num != none { problem_counter.update(n => n - 1) }
+			},
+			kind: "problem",
+			supplement: "Problem",
+			numbering: if num != none { _ => num } else { "1" },
+		)
+	}
 }
 
 /// Solution block. By default appends a filled QED square.

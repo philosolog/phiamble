@@ -3,7 +3,6 @@
 // --- Common Symbols ---
 #import "@preview/metalogo:1.2.0": LaTeX as LaTeX_Logo
 
-#show math.op.where(text: "lim"): it => math.limits(it)
 #let op(name, limits: false) = math.op(name, limits: limits)
 #let limop(name) = op(name, limits: true)
 #let eqn = math.equation

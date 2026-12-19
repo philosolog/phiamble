@@ -424,8 +424,10 @@
 		ref: none,
 		of: none,
 	) => {
-		if not continued and num == none { counter_obj.step() }
-		figure(
+		// The figure's own counter numbers the block (see `counters` in
+		// core/state.typ), so nothing is stepped here. Returning the figure alone
+		// keeps a trailing `<label>` attachable.
+		let rendered = (
 			context {
 				let prior_ref = resolve_block_ref(kind, of: of, continued: continued)
 				if continued and prior_ref == none {
@@ -515,11 +517,24 @@
 						),
 					)
 				]
-			},
-			kind: kind,
-			supplement: supplement,
-			numbering: if num != none { _ => num } else { "1" },
+			}
 		)
+		if continued {
+			// A continuation repeats an existing number, so it is not a new figure.
+			rendered
+		} else {
+			figure(
+				{
+					rendered
+					// A hand-numbered block must not use up an automatic number. The
+					// update stays inside the figure so the result is one element.
+					if num != none { counter_obj.update(n => n - 1) }
+				},
+				kind: kind,
+				supplement: supplement,
+				numbering: if num != none { _ => num } else { "1" },
+			)
+		}
 	}
 }
 
