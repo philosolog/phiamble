@@ -398,6 +398,74 @@
 	}
 }
 
+// --- Block Metadata ---
+
+/// Every numbered block carries one invisible metadata record inside its
+/// figure: what it is, its name, and the body exactly as written. `restate`,
+/// `results_outline` and named references read it, and `typst query` can
+/// export it.
+#let make_block_meta(..fields) = metadata(("phiamble-block": true, ..fields.named()))
+
+/// The metadata record of a numbered block's figure, or `none`.
+#let block_meta(fig) = {
+	if fig == none or fig.func() != figure { return none }
+	let children = if fig.body.has("children") { fig.body.children } else { (fig.body,) }
+	let found = children.find(child => (
+		child.func() == metadata
+			and type(child.value) == dictionary
+			and child.value.at("phiamble-block", default: false)
+	))
+	if found == none { none } else { found.value }
+}
+
+/// Repeat a labelled numbered block elsewhere, with its original number:
+/// `#restate(<lagrange>)`. Equations inside are left unnumbered so the copy
+/// does not advance equation counters.
+#let restate(target) = context {
+	let matches = query(target)
+	assert(matches.len() > 0, message: "restate: nothing is labelled " + repr(target))
+	let fig = matches.first()
+	let meta = block_meta(fig)
+	assert(meta != none, message: "restate: " + repr(target) + " is not a numbered phiamble block")
+	let colors = get_colors(theme_state.get())
+	environment_box(
+		title: meta.title,
+		name: meta.name,
+		number: numbering(fig.numbering, ..fig.counter.at(fig.location())),
+		color: colors.at(meta.color_key),
+		fill: if meta.fill_key != none { colors.at(meta.fill_key) } else { auto },
+		variant: meta.variant,
+		header_mode: meta.header_mode,
+		body_style: meta.body_style,
+		{
+			set math.equation(numbering: none)
+			meta.body
+		},
+	)
+}
+
+/// A list of named results with page numbers. Unnamed blocks show their
+/// number only. `kinds` picks which environments are listed.
+#let results_outline(
+	title: [Results],
+	kinds: ("theorem", "lemma", "proposition", "corollary", "definition"),
+	..args,
+) = {
+	let target = kinds.map(kind => figure.where(kind: kind)).reduce((a, b) => a.or(b))
+	show outline.entry: it => {
+		let meta = block_meta(it.element)
+		if meta == none or meta.name == none {
+			it
+		} else {
+			link(
+				it.element.location(),
+				it.indented(it.prefix(), [#meta.name #box(width: 1fr, it.fill) #it.page()]),
+			)
+		}
+	}
+	outline(title: title, target: target, ..args)
+}
+
 // --- Specific Environments ---
 
 // Factory function to create standard environments
@@ -525,6 +593,17 @@
 		} else {
 			figure(
 				{
+					make_block_meta(
+						kind: kind,
+						title: supplement,
+						name: name,
+						body: body,
+						color_key: color_key,
+						fill_key: fill_key,
+						variant: variant,
+						header_mode: header_mode,
+						body_style: body_style,
+					)
 					rendered
 					// A hand-numbered block must not use up an automatic number. The
 					// update stays inside the figure so the result is one element.

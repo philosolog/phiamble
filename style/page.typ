@@ -1,12 +1,13 @@
 // Page setup and document-level styling.
 #import "../core/state.typ": (
 	continued_block_refs, main_math_font, main_text_font, render_mode_state,
-	reset_counters, theme_state,
+	reset_counters, resolve_solutions, solutions_state, theme_state,
 )
 #import "../core/state.typ": problem_counter
 #import "../core/colors.typ": get_colors, resolve_theme, is_academic_theme
 #import "lilaq.typ": phiamble_diagram_theme
 #import "dates.typ": format_date
+#import "../blocks/base.typ": block_meta, normalize_block_name
 
 // Import itemize for native enum referencing
 #import "@preview/itemize:0.2.0" as itemize
@@ -16,9 +17,14 @@
 /// Useful for snippets or embedding content in other documents.
 ///
 /// - theme (string): Overrides the default theme ("github-light", "github-dark", or "gruvbox").
+/// - named_refs (bool): `@label` to a named block reads "Theorem 3 (Lagrange)".
+/// - cjk_font (str, array, none): Font(s) for Chinese and Japanese characters;
+///   Latin text keeps the main font.
 /// - body (content): The content to style.
 #let setup_theme(
 	theme: auto,
+	named_refs: false,
+	cjk_font: none,
 	body,
 ) = {
 	let active_theme = resolve_theme(theme: theme)
@@ -32,6 +38,18 @@
 		fill: colors.text,
 		hyphenate: is_academic_theme(active_theme),
 	)
+	// CJK fallback: the main font yields every codepoint that CJK fonts should
+	// draw, so kanji and hanzi come from `cjk_font` while Latin stays put.
+	set text(font: (
+		(name: main_text_font, covers: "latin-in-cjk"),
+		..if type(cjk_font) == array { cjk_font } else { (cjk_font,) },
+	)) if cjk_font != none
+
+	// Named references: append the block's name from its metadata record.
+	show ref: it => {
+		let meta = if named_refs { block_meta(it.element) } else { none }
+		if meta == none or meta.name == none { it } else { [#it #normalize_block_name(meta.name)] }
+	}
 
 	// Paragraphs
 	set par(
@@ -132,6 +150,10 @@
 /// - due (datetime/dictionary): Deadline using the same structured format as date.
 /// - course (content): The course name/ID for the header.
 /// - theme (string): Overrides the default theme ("github-light", "github-dark", or "gruvbox").
+/// - named_refs (bool): See `setup_theme`. Off by default.
+/// - cjk_font (str, array, none): See `setup_theme`. Off by default.
+/// - solutions (auto, bool): Whether `solution` blocks render. `auto` reads
+///   `typst compile ... --input solutions=false`; defaults to on.
 /// - render_mode (string): Either "paged" (default) or "html" (skips headers/footers).
 /// - running_header (bool): Whether paged output includes the running header.
 /// - show_title_block (bool): Whether to render the default title/metadata block.
@@ -149,6 +171,9 @@
 	instructor: none,
 	institution: none,
 	theme: auto,
+	named_refs: false,
+	cjk_font: none,
+	solutions: auto,
 	render_mode: "paged",
 	running_header: true,
 	show_title_block: true,
@@ -167,6 +192,7 @@
 		requested_prob_start
 	}
 	render_mode_state.update(render_mode)
+	solutions_state.update(resolve_solutions(solutions))
 	reset_counters(start: first)
 	problem_counter.update(active_prob_start - 1)
 	continued_block_refs.update((:))
@@ -250,7 +276,7 @@
 
 	set page(..page_args)
 
-	show: setup_theme.with(theme: active_theme)
+	show: setup_theme.with(theme: active_theme, named_refs: named_refs, cjk_font: cjk_font)
 
 	// ─── TITLE BLOCK — Official centered header ───
 	if show_title_block and title != none and is_academic_theme(active_theme) {

@@ -4,6 +4,17 @@
 /// Current rendering mode key. Written by `setup_page`.
 #let render_mode_state = state("render_mode", "paged")
 
+/// Whether `solution` blocks render. `auto` reads `--input solutions=...`
+/// (anything but "false", "0", "no" or "off" counts as on).
+#let resolve_solutions(value) = if value == auto {
+	lower(sys.inputs.at("solutions", default: "true")) not in ("false", "0", "no", "off")
+} else {
+	value
+}
+/// Current solutions setting. Starts from the command line, so it works even
+/// without `setup_page`; `setup_page(solutions: ...)` overrides it.
+#let solutions_state = state("solutions", resolve_solutions(auto))
+
 /// The primary typeface for body text and headers.
 #let main_text_font = "New Computer Modern"
 /// The primary typeface for mathematical content.

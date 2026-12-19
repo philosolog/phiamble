@@ -1,11 +1,12 @@
 // Assignment/problem/solution blocks.
 #import "../core/state.typ": (
-exercise_counter, local_equation_scope, problem_counter, theme_state,
+exercise_counter, local_equation_scope, problem_counter, solutions_state,
+theme_state,
 )
 #import "../core/colors.typ": get_colors
 #import "base.typ": (
-block_ref, environment_box, resolve_block_ref, store_block_ref,
-with_local_equations,
+block_ref, environment_box, make_block_meta, resolve_block_ref,
+store_block_ref, with_local_equations,
 )
 
 /// Numbered problem block with local equation numbering.
@@ -109,6 +110,17 @@ with_local_equations,
 	} else {
 		figure(
 			{
+				make_block_meta(
+					kind: "problem",
+					title: "Problem",
+					name: name,
+					body: body,
+					color_key: "problem",
+					fill_key: "example_fill",
+					variant: "box",
+					header_mode: "stack",
+					body_style: "roman",
+				)
 				rendered
 				if num != none { problem_counter.update(n => n - 1) }
 			},
@@ -120,7 +132,8 @@ with_local_equations,
 }
 
 /// Solution block. By default appends a filled QED square.
-#let solution(
+/// Renders nothing while solutions are off (see `setup_page(solutions:)`).
+#let _solution(
 	body,
 	name: none,
 	breakable: true,
@@ -203,6 +216,10 @@ with_local_equations,
 			),
 		)
 	]
+}
+
+#let solution(..args) = context {
+	if solutions_state.get() { _solution(..args) }
 }
 
 /// Numbered exercise block. Supports automatic, manual `num:`, and section-based numbering.

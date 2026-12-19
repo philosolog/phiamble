@@ -132,3 +132,11 @@
 /// Reference an enum item by label string.
 /// Enables native @-label support by aliasing to standard ref.
 #let eref(name) = ref(label(name))
+
+/// Character annotated with its reading above and its meaning below:
+/// `$gloss("漢", "かん", "Han")$` or `#gloss("字", "じ", "character")`.
+/// Uses the built-in braces (this file's `underbrace` takes other arguments).
+#let gloss(char, reading, meaning) = math.equation(
+	block: false,
+	math.underbrace(math.overbrace(char, reading), meaning),
+)
