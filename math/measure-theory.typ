@@ -47,7 +47,7 @@
 	if measure == none {
 		$#i #body$
 	} else {
-		$#i #body \, dd #measure$
+		$#i #body thin dd #measure$
 	}
 }
 
@@ -81,8 +81,14 @@
 	else { $#base (#over, #measure)$ }
 }
 
-/// L^p norm: `normp(f, 2)`.
-#let normp(body, p: 2) = $lr(||#body||)_#p$
+/// L^p norm: `normp(f)`, `normp(f, 3)` or `normp(f, p: 3)`.
+#let normp(body, ..exponent, p: 2) = {
+	assert(
+		exponent.named().len() == 0 and exponent.pos().len() <= 1,
+		message: "normp expects a body and at most one exponent",
+	)
+	$lr(||#body||)_#exponent.pos().at(0, default: p)$
+}
 
 // --- Convergence ---
 
