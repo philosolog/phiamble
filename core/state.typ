@@ -49,6 +49,11 @@
 	result
 }
 
+/// Selects the figures that wrap numbered blocks.
+#let numbered_block_figures = selector.or(
+	..counter_names.filter(name => name != "exercise").map(name => figure.where(kind: name)),
+)
+
 // Named accessors for convenience
 
 #let theorem_counter = counters.at("theorem")
