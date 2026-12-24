@@ -49,7 +49,7 @@
 	// `latin-in-cjk` leaves the apostrophe to the CJK font, where it is often a
 	// full-width glyph. Between Latin letters it belongs to the main font.
 	show: it => if cjk_font == none { it } else {
-		show regex("\\p{Latin}['’]\\p{Latin}"): it => context {
+		show regex("\\p{Latin}(?:['’]\\p{Latin}+)+"): it => context {
 			let first = if type(text.font) == array { text.font.first() } else { text.font }
 			let name = if type(first) == dictionary { first.name } else { first }
 			if name == lower(main_text_font) { text(font: main_text_font, it) } else { it }

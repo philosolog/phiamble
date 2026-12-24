@@ -9,21 +9,19 @@ block_ref, environment_box, equation_offset, latest_block_ref, make_block_meta, 
 should_store_ref, store_block_ref, with_local_equations,
 )
 
-// The scope a problem or exercise leaves for the solutions after it. A
-// continuation that found its reference in the state only notes the kind, and
-// the solution looks the scope up. Copying the value here would cost one more
-// layout pass, which `problem_continue` plus `solution_continue` cannot spare.
+// `local_equation_scope` always holds the scope itself. When a continuation took
+// that scope from the state, the kind is noted here too, and `solution` looks
+// the scope up directly. Reading the copied value would cost one more layout
+// pass, which `problem_continue` plus `solution_continue` cannot spare.
+#let _scope_source = state("phiamble-scope-source", none)
 #let _publish_scope(kind, scope, continued: false, of: none) = {
-	local_equation_scope.update(if continued and of == none { (latest: kind) } else { scope })
+	local_equation_scope.update(scope)
+	_scope_source.update(if continued and of == none { kind } else { none })
 }
 #let _published_scope() = {
-	let scope = local_equation_scope.get()
-	if type(scope) == dictionary {
-		let latest = latest_block_ref(scope.latest)
-		if latest == none { none } else { latest.scope }
-	} else {
-		scope
-	}
+	let source = _scope_source.get()
+	let latest = if source != none { latest_block_ref(source) }
+	if latest != none { latest.scope } else { local_equation_scope.get() }
 }
 
 /// Numbered problem block with local equation numbering.
@@ -337,7 +335,7 @@ should_store_ref, store_block_ref, with_local_equations,
 				} else {
 					none
 				}
-				local_equation_scope.update(scope_id)
+				_publish_scope("exercise", scope_id)
 
 				[
 					#if active_ref != none {
@@ -392,7 +390,7 @@ should_store_ref, store_block_ref, with_local_equations,
 				} else {
 					none
 				}
-				local_equation_scope.update(display_num)
+				_publish_scope("exercise", display_num)
 
 				[
 					#if active_ref != none {

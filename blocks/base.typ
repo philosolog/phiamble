@@ -443,13 +443,24 @@
 #let _sequence = [].func()
 #let _styled = { set text(red); [] }.func()
 
-/// `body` without the labels on its equations, figures and list items, so that
-/// a second copy does not make references to them ambiguous.
+// Elements whose only positional field is `body`, and those that take their
+// `children` as positional arguments.
+#let _body_elements = (
+	math.equation, figure, block, box, pad, strong, emph, underline, list.item,
+	table.cell, grid.cell,
+)
+#let _children_elements = (
+	table, grid, stack, list, enum, table.header, table.footer, grid.header, grid.footer,
+)
+
+/// `body` without the labels on or inside its equations, figures, lists, tables
+/// and layout containers, so that a second copy does not make references to
+/// them ambiguous. Other elements are kept as they are.
 #let without_labels(body) = {
 	if type(body) != content { return body }
 	let func = body.func()
 	let fields = body.fields()
-	let labelled = fields.remove("label", default: none) != none
+	let _ = fields.remove("label", default: none)
 	if func == _sequence {
 		body.children.map(without_labels).join()
 	} else if func == _styled {
@@ -457,11 +468,14 @@
 	} else if func == enum.item {
 		let number = fields.at("number", default: auto)
 		enum.item(..if number != auto { (number,) }, without_labels(body.body))
-	} else if func == list.item {
-		list.item(without_labels(body.body))
-	} else if labelled and func in (math.equation, figure) {
+	} else if func == align {
+		align(..if "alignment" in fields { (body.alignment,) }, without_labels(body.body))
+	} else if func in _body_elements and "body" in fields {
 		let inner = fields.remove("body")
-		func(..fields, inner)
+		func(..fields, without_labels(inner))
+	} else if func in _children_elements {
+		let children = fields.remove("children")
+		func(..fields, ..children.map(without_labels))
 	} else {
 		body
 	}

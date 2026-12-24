@@ -5,10 +5,9 @@
 
 #show: setup_theme.with(cjk_font: "Libertinus Serif")
 
-#context assert.eq(
-  measure[don't].width,
-  measure(text(font: main_text_font)[don't]).width,
-)
+#for word in ([don't], [rock'n'roll]) {
+  context assert.eq(measure(word).width, measure(text(font: main_text_font, word)).width)
+}
 
 don't, it's, `b'a'`
 
