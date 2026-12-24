@@ -21,5 +21,8 @@
 		}
 	}
 
+	// Fletcher paints white behind labels and crossings, which hides light text.
+	if "crossing-fill" not in named { named.insert("crossing-fill", colors.bg) }
+
 	fletcher_mod.diagram(..args.pos(), ..named)
 }

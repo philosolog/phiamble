@@ -1,10 +1,11 @@
 // Page setup and document-level styling.
 #import "../core/state.typ": (
-	continued_block_refs, main_math_font, main_text_font, render_mode_state,
+	continued_block_refs, main_math_font, main_text_font, numbered_block_figures,
+	render_mode_state,
 	reset_counters, resolve_solutions, solutions_state, theme_state,
 )
 #import "../core/state.typ": problem_counter
-#import "../core/colors.typ": get_colors, resolve_theme, is_academic_theme
+#import "../core/colors.typ": get_colors, resolve_theme, is_academic_theme, is_dark_theme
 #import "lilaq.typ": phiamble_diagram_theme
 #import "dates.typ": format_date
 #import "../blocks/base.typ": block_meta, normalize_block_name
@@ -44,6 +45,17 @@
 		(name: main_text_font, covers: "latin-in-cjk"),
 		..if type(cjk_font) == array { cjk_font } else { (cjk_font,) },
 	)) if cjk_font != none
+
+	// `latin-in-cjk` leaves the apostrophe to the CJK font, where it is often a
+	// full-width glyph. Between Latin letters it belongs to the main font.
+	show: it => if cjk_font == none { it } else {
+		show regex("\\p{Latin}['’]\\p{Latin}"): it => context {
+			let first = if type(text.font) == array { text.font.first() } else { text.font }
+			let name = if type(first) == dictionary { first.name } else { first }
+			if name == lower(main_text_font) { text(font: main_text_font, it) } else { it }
+		}
+		it
+	}
 
 	// Named references: append the block's name from its metadata record.
 	show ref: it => {
@@ -94,7 +106,8 @@
 	// show rule at the top of an imported module never reaches the importer, and
 	// the selector must compare against content (`[lim]`), not a string.
 	show math.op.where(text: [lim]): it => math.limits(it)
-	show math.equation: set text(font: main_math_font, fill: colors.text)
+	let cjk_fonts = if cjk_font == none { () } else if type(cjk_font) == array { cjk_font } else { (cjk_font,) }
+	show math.equation: set text(font: (main_math_font, ..cjk_fonts), fill: colors.text)
 
 	// Links — Blue underlined
 	show link: it => {
@@ -109,9 +122,16 @@
 
 	// Figures (Environments) — Left aligned
 	show figure: set align(left)
+	// Figures do not break across pages by default; numbered blocks must, or a
+	// long one runs off the page.
+	show numbered_block_figures: set block(breakable: true)
 
 	// Apply diagram theme for Lilaq diagrams
 	show: phiamble_diagram_theme
+
+	// Typst's own code colors and black lines are made for light pages.
+	set raw(theme: "dark.tmTheme") if is_dark_theme(active_theme)
+	set line(stroke: colors.text) if is_dark_theme(active_theme)
 
 	// Code blocks
 	show raw.where(block: true): it => {
@@ -198,6 +218,7 @@
 	continued_block_refs.update((:))
 
 	let colors = get_colors(active_theme)
+	let author_line = if type(author) == array { author.join(", ") } else { author }
 	let doc-meta = (:)
 	if type(title) == str {
 		doc-meta.insert("title", title)
@@ -289,7 +310,7 @@
 			]
 			#grid(
 				columns: (1fr, 1fr), column-gutter: 16pt, align: (left, right),
-				if author != none { text(style: "italic", author) } else { [] },
+				if author != none { text(style: "italic", author_line) } else { [] },
 				text(style: "italic", if due != none { [Due: #due] } else if date != none { date } else { [] }),
 			)
 			#let extra = (if instructor != none { [Instructor: #instructor] }, institution, term,
@@ -326,7 +347,7 @@
 						fill: colors.text_muted,
 						weight: "bold",
 					)[Author])
-					meta_cells.push(text(size: 10pt, fill: colors.text_muted)[#author])
+					meta_cells.push(text(size: 10pt, fill: colors.text_muted)[#author_line])
 				}
 				#if instructor != none {
 					meta_cells.push(text(

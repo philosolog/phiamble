@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Code colors for the dark themes, with the scopes of Typst's default theme. -->
+<plist version="1.0"><dict>
+<key>name</key><string>phiamble dark</string>
+<key>settings</key><array>
+<dict><key>settings</key><dict><key>foreground</key><string>#f0f6fc</string></dict></dict>
+<dict><key>scope</key><string>comment</string><key>settings</key><dict><key>foreground</key><string>#9198a1</string></dict></dict>
+<dict><key>scope</key><string>constant.character.escape</string><key>settings</key><dict><key>foreground</key><string>#76e3ea</string></dict></dict>
+<dict><key>scope</key><string>markup.bold</string><key>settings</key><dict><key>fontStyle</key><string>bold</string></dict></dict>
+<dict><key>scope</key><string>markup.italic</string><key>settings</key><dict><key>fontStyle</key><string>italic</string></dict></dict>
+<dict><key>scope</key><string>markup.underline</string><key>settings</key><dict><key>fontStyle</key><string>underline</string></dict></dict>
+<dict><key>scope</key><string>markup.raw</string><key>settings</key><dict><key>foreground</key><string>#a5d6ff</string></dict></dict>
+<dict><key>scope</key><string>string.other.math.typst</string><key>settings</key><dict><key>foreground</key><string>#7ee787</string></dict></dict>
+<dict><key>scope</key><string>punctuation.definition.math</string><key>settings</key><dict><key>foreground</key><string>#7ee787</string></dict></dict>
+<dict><key>scope</key><string>keyword.operator.math</string><key>settings</key><dict><key>foreground</key><string>#76e3ea</string></dict></dict>
+<dict><key>scope</key><string>markup.heading, entity.name.section</string><key>settings</key><dict><key>fontStyle</key><string>bold underline</string></dict></dict>
+<dict><key>scope</key><string>markup.list.typst</string><key>settings</key><dict><key>foreground</key><string>#d2a8ff</string></dict></dict>
+<dict><key>scope</key><string>punctuation.definition.list</string><key>settings</key><dict><key>foreground</key><string>#d2a8ff</string></dict></dict>
+<dict><key>scope</key><string>markup.list.term</string><key>settings</key><dict><key>fontStyle</key><string>bold</string></dict></dict>
+<dict><key>scope</key><string>entity.other.label, entity.name.label, markup.other.reference</string><key>settings</key><dict><key>foreground</key><string>#76e3ea</string></dict></dict>
+<dict><key>scope</key><string>keyword, constant.language, variable.language</string><key>settings</key><dict><key>foreground</key><string>#ff7b72</string></dict></dict>
+<dict><key>scope</key><string>storage.type, storage.modifier</string><key>settings</key><dict><key>foreground</key><string>#ff7b72</string></dict></dict>
+<dict><key>scope</key><string>constant</string><key>settings</key><dict><key>foreground</key><string>#ffa198</string></dict></dict>
+<dict><key>scope</key><string>string</string><key>settings</key><dict><key>foreground</key><string>#7ee787</string></dict></dict>
+<dict><key>scope</key><string>entity.name, variable.function, support</string><key>settings</key><dict><key>foreground</key><string>#79c0ff</string></dict></dict>
+<dict><key>scope</key><string>support.macro</string><key>settings</key><dict><key>foreground</key><string>#76e3ea</string></dict></dict>
+<dict><key>scope</key><string>meta.annotation</string><key>settings</key><dict><key>foreground</key><string>#d2a8ff</string></dict></dict>
+<dict><key>scope</key><string>entity.other, meta.interpolation</string><key>settings</key><dict><key>foreground</key><string>#d2a8ff</string></dict></dict>
+<dict><key>scope</key><string>meta.diff.range</string><key>settings</key><dict><key>foreground</key><string>#d2a8ff</string></dict></dict>
+<dict><key>scope</key><string>markup.inserted, meta.diff.header.to-file</string><key>settings</key><dict><key>foreground</key><string>#7ee787</string></dict></dict>
+<dict><key>scope</key><string>markup.deleted, meta.diff.header.from-file</string><key>settings</key><dict><key>foreground</key><string>#ff7b72</string></dict></dict>
+</array></dict></plist>
