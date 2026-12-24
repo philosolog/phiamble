@@ -2,13 +2,13 @@
 // This module consolidates all components and provides a comprehensive default preamble.
 
 // --- External Dependencies ---
-#import "@preview/mannot:0.3.1": markrect
+#import "@preview/mannot:0.4.0": markrect
 #import "@preview/algorithmic:1.0.7"
 #import "@preview/suiji:0.5.1" as suiji
 #import "@preview/pavemat:0.2.0": pavemat
-#import "@preview/zero:0.6.0" as zero
-#import "@preview/zebraw:0.6.1" as zebraw
-#import "@preview/taskize:0.2.5": tasks
+#import "@preview/zero:0.6.1" as zero
+#import "@preview/zebraw:0.6.3" as zebraw
+#import "@preview/taskize:0.2.13": tasks
 
 // --- Core & Style ---
 #import "core/state.typ": *

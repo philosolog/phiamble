@@ -1,4 +1,4 @@
-#import "../../core/state.typ": theme_state
+#import "../../core/state.typ": numbered_block_figures, theme_state
 #import "../../style/dates.typ": format_date
 
 #let arkheion(
@@ -26,6 +26,8 @@
   set heading(numbering: "1.1")
   // phiamble blocks are figures with string kinds; keep them left-aligned, real figures centered.
   show figure: it => if type(it.kind) == str { set align(left); it } else { it }
+  // Figures do not break across pages by default; numbered blocks must.
+  show numbered_block_figures: set block(breakable: true)
 
   // Set run-in subheadings, starting at level 4.
   show heading: it => {
@@ -140,11 +142,19 @@
   // with the main sections. The "APPENDIX" label is only added to the heading.
   set heading(
     numbering: "A.1",
-    supplement: it => if it.depth == 1 [Appendix] else [Section],
+    // `#heading(..)` calls carry no `depth` yet when this runs, only a `level`.
+    supplement: it => {
+      let level = it.at("level", default: auto)
+      if level == auto { level = it.at("depth", default: 1) }
+      if level == 1 [Appendix] else [Section]
+    },
   )
   show heading.where(level: 1): it => pad(
     bottom: 10pt,
-    block[Appendix #counter(heading).display(it.numbering) #it.body],
+    // Unnumbered headings: bibliography, outline, front matter.
+    if it.numbering == none { block(it.body) } else {
+      block[Appendix #counter(heading).display(it.numbering) #it.body]
+    },
   )
   [#pagebreak() #body]
 }

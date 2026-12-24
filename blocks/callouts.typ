@@ -2,8 +2,8 @@
 #import "../core/state.typ": theme_state
 #import "../core/colors.typ": get_colors
 #import "base.typ": (
-block_ref, environment_box, resolve_block_ref, store_block_ref,
-with_local_equations,
+block_ref, environment_box, equation_offset, resolve_block_ref, should_store_ref,
+store_block_ref, with_local_equations,
 )
 
 // Shared constructor for unnumbered callouts.
@@ -58,7 +58,7 @@ with_local_equations,
 
 	[
 		#if fresh_ref_key != none { counter(kind + "-ref-serial").step() }
-		#if active_ref != none {
+		#if should_store_ref(active_ref, continued: continued, of: of) {
 			store_block_ref(active_ref)
 		}
 		#environment_box(
@@ -75,6 +75,7 @@ with_local_equations,
 			with_local_equations(
 				body,
 				continued: continued,
+				offset: equation_offset(active_ref, continued: continued),
 				ref_key: if active_ref != none { active_ref.at("key") } else { none },
 			),
 		)
@@ -159,7 +160,7 @@ with_local_equations,
 
 	[
 		#if fresh_ref_key != none { counter("proof-ref-serial").step() }
-		#if active_ref != none {
+		#if should_store_ref(active_ref, continued: continued, of: of) {
 			store_block_ref(active_ref)
 		}
 		#environment_box(
@@ -176,6 +177,7 @@ with_local_equations,
 			with_local_equations(
 				content,
 				continued: continued,
+				offset: equation_offset(active_ref, continued: continued),
 				ref_key: if active_ref != none { active_ref.at("key") } else { none },
 			),
 		)

@@ -5,9 +5,26 @@ theme_state,
 )
 #import "../core/colors.typ": get_colors
 #import "base.typ": (
-block_ref, environment_box, make_block_meta, resolve_block_ref,
-store_block_ref, with_local_equations,
+block_ref, environment_box, equation_offset, make_block_meta, resolve_block_ref,
+should_store_ref, store_block_ref, with_local_equations,
 )
+
+// Which kind of block published the current scope, if `*_continue` can go on from
+// it. Only constants are written here, so it is settled after one layout pass.
+#let _scope_source = state("phiamble-scope-source", none)
+
+// Leaves the scope for the solutions that follow. When a block is continued with
+// no other block in between, the scope is still the current one. Writing back a
+// value that was read from the state would then only cost another layout pass,
+// which `problem_continue` plus `solution_continue` cannot spare.
+#let _publish_scope(kind, scope, continued: false, of: none, linked: false) = {
+	let is_current = (
+		continued and of == none and _scope_source.get() == kind
+			and local_equation_scope.get() == scope
+	)
+	if not is_current { local_equation_scope.update(scope) }
+	_scope_source.update(if linked { kind } else { none })
+}
 
 /// Numbered problem block with local equation numbering.
 #let problem(
@@ -76,10 +93,13 @@ store_block_ref, with_local_equations,
 			} else {
 				none
 			}
-			local_equation_scope.update(scope_id)
+			_publish_scope(
+				"problem", scope_id,
+				continued: continued, of: of, linked: active_ref != none,
+			)
 
 			[
-				#if active_ref != none {
+				#if should_store_ref(active_ref, continued: continued, of: of) {
 					store_block_ref(active_ref)
 				}
 				#environment_box(
@@ -97,6 +117,7 @@ store_block_ref, with_local_equations,
 						body,
 						scope: scope_id,
 						continued: continued,
+						offset: equation_offset(active_ref, continued: continued),
 						ref_key: if active_ref != none { active_ref.at("key") } else {
 							none
 						},
@@ -184,7 +205,9 @@ store_block_ref, with_local_equations,
 	let show_qed = qed and not continuing
 	let content = if show_qed {
 		let qed_symbol = if proven { $square.filled$ } else { $square.stroked$ }
-		let parts = body.fields().at("children", default: (body,))
+		// Only a sequence may be taken apart: tables, grids and stacks have
+		// `children` too.
+		let parts = if body.func() == [].func() { body.children } else { (body,) }
 		while parts.len() > 0 and parts.last().func() in (parbreak, [ ].func()) {
 			let _ = parts.pop()
 		}
@@ -194,7 +217,7 @@ store_block_ref, with_local_equations,
 	}
 
 	[
-		#if active_ref != none {
+		#if should_store_ref(active_ref, continued: continued, of: of) {
 			store_block_ref(active_ref)
 		}
 		#environment_box(
@@ -212,6 +235,7 @@ store_block_ref, with_local_equations,
 				content,
 				scope: scope,
 				continued: continued,
+				offset: equation_offset(active_ref, continued: continued),
 				ref_key: if active_ref != none { active_ref.at("key") } else { none },
 			),
 		)
@@ -236,6 +260,10 @@ store_block_ref, with_local_equations,
 	of: none,
 ) = {
 	if not continued and num == none { exercise_counter.step() }
+	// Stepped before it is read, so that a section starts at 1.
+	if not continued and section != none {
+		counter("exercise_sec_" + str(section)).step()
+	}
 	context {
 		let colors = get_colors(theme_state.get())
 		let prior_ref = resolve_block_ref(
@@ -256,10 +284,12 @@ store_block_ref, with_local_equations,
 				prior_ref.at("name", default: none)
 			}
 			let active_ref = prior_ref
-			local_equation_scope.update(scope_id)
+			_publish_scope("exercise", scope_id, continued: true, of: of, linked: true)
 
 			[
-				#store_block_ref(active_ref)
+				#if should_store_ref(active_ref, continued: true, of: of) {
+					store_block_ref(active_ref)
+				}
 				#environment_box(
 					title: "Exercise",
 					name: display_name,
@@ -275,6 +305,7 @@ store_block_ref, with_local_equations,
 						body,
 						scope: scope_id,
 						continued: true,
+						offset: equation_offset(active_ref, continued: true),
 						ref_key: active_ref.at("key"),
 					),
 				)
@@ -309,12 +340,9 @@ store_block_ref, with_local_equations,
 				} else {
 					none
 				}
-				local_equation_scope.update(scope_id)
+				_publish_scope("exercise", scope_id, linked: active_ref != none)
 
 				[
-					#if section != none {
-						counter("exercise_sec_" + str(section)).step()
-					}
 					#if active_ref != none {
 						store_block_ref(active_ref)
 					}
@@ -367,7 +395,7 @@ store_block_ref, with_local_equations,
 				} else {
 					none
 				}
-				local_equation_scope.update(display_num)
+				_publish_scope("exercise", display_num, linked: active_ref != none)
 
 				[
 					#if active_ref != none {

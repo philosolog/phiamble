@@ -7,6 +7,8 @@
 
 /// Renders an annotation label, ensuring spaces are non-breaking.
 #let brace_label(s, width: 0pt) = {
+	// A bare symbol such as `alpha` arrives as a symbol, not as content.
+	let s = if type(s) in (str, content) { s } else { [#s] }
 	let label = if type(s) == str {
 		text(s.replace(" ", "\u{A0}"))
 	} else if s.func() == math.equation {

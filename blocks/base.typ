@@ -73,6 +73,13 @@
 	refs
 })
 
+/// Whether a block has to store its reference. A continuation that took its
+/// reference from the state must not write it back: every such round trip costs
+/// one layout pass, and a few of them keep the document from converging.
+#let should_store_ref(active_ref, continued: false, of: none) = (
+	active_ref != none and (not continued or of != none)
+)
+
 /// Retrieves the most recent block reference of a specific kind.
 #let latest_block_ref(kind) = continued_block_refs.get().at(kind, default: none)
 
@@ -87,16 +94,28 @@
 	}
 }
 
+/// How many numbered equations the earlier parts of a continued block hold.
+/// Needs context. Blocks read this in their own context, whose location does
+/// not depend on any state; read further inside, it settles a pass later.
+#let equation_offset(ref, continued: false) = {
+	if continued and ref != none and ref.at("key") != none {
+		state("block-eq-" + ref.at("key"), 0).get()
+	} else { 0 }
+}
+
 /// Configures a local equation scope for a block, optionally continuing numbering.
 #let with_local_equations(
 	body,
 	scope: none,
 	continued: false,
 	ref_key: none,
+	offset: auto,
 ) = context {
 	if ref_key != none {
 		let eq_state = state("block-eq-" + ref_key, 0)
-		let offset = if continued {
+		let offset = if offset != auto {
+			offset
+		} else if continued {
 			eq_state.get()
 		} else {
 			0
@@ -109,11 +128,14 @@
 		counter(math.equation).update(0)
 		set math.equation(numbering: if scope != none {
 			n => "(" + scope + "." + str(offset + n) + ")"
+		} else if offset > 0 {
+			n => "(" + str(offset + n) + ")"
 		} else {
 			"(1)"
 		})
-		show math.equation: it => {
-			eq_state.update(n => n + 1)
+		// Only numbered display equations use up a number.
+		show math.equation.where(block: true): it => {
+			if it.numbering != none { eq_state.update(n => n + 1) }
 			it
 		}
 		body
@@ -314,7 +336,7 @@
 				v(0.35em)
 			}
 			#if stacked {
-				block(below: 0.35em, header)
+				block(below: 0.35em, sticky: true, header)
 				rendered_body
 			} else {
 				header
@@ -345,7 +367,7 @@
 				line(length: 100%, stroke: connector_stroke)
 				v(0.45em)
 			}
-			#block(below: 0.45em, header)
+			#block(below: 0.45em, sticky: true, header)
 			#rendered_body
 			#if dotted_bottom {
 				v(0.45em)
@@ -380,7 +402,7 @@
 				]
 			}
 			#if stacked {
-				block(below: 0.5em, header)
+				block(below: 0.5em, sticky: true, header)
 				rendered_body
 			} else {
 				header
@@ -418,6 +440,47 @@
 	if found == none { none } else { found.value }
 }
 
+#let _sequence = [].func()
+#let _styled = { set text(red); [] }.func()
+
+// Elements whose only positional field is `body`, and those that take their
+// `children` as positional arguments.
+#let _body_elements = (
+	math.equation, figure, block, box, pad, strong, emph, underline, list.item,
+	table.cell, grid.cell,
+)
+#let _children_elements = (
+	table, grid, stack, list, enum, table.header, table.footer, grid.header, grid.footer,
+)
+
+/// `body` without the labels on or inside its equations, figures, lists, tables
+/// and layout containers, so that a second copy does not make references to
+/// them ambiguous. Other elements are kept as they are.
+#let without_labels(body) = {
+	if type(body) != content { return body }
+	let func = body.func()
+	let fields = body.fields()
+	let _ = fields.remove("label", default: none)
+	if func == _sequence {
+		body.children.map(without_labels).join()
+	} else if func == _styled {
+		func(without_labels(body.child), body.styles)
+	} else if func == enum.item {
+		let number = fields.at("number", default: auto)
+		enum.item(..if number != auto { (number,) }, without_labels(body.body))
+	} else if func == align {
+		align(..if "alignment" in fields { (body.alignment,) }, without_labels(body.body))
+	} else if func in _body_elements and "body" in fields {
+		let inner = fields.remove("body")
+		func(..fields, without_labels(inner))
+	} else if func in _children_elements {
+		let children = fields.remove("children")
+		func(..fields, ..children.map(without_labels))
+	} else {
+		body
+	}
+}
+
 /// Repeat a labelled numbered block elsewhere, with its original number:
 /// `#restate(<lagrange>)`. Equations inside are left unnumbered so the copy
 /// does not advance equation counters.
@@ -439,7 +502,7 @@
 		body_style: meta.body_style,
 		{
 			set math.equation(numbering: none)
-			meta.body
+			without_labels(meta.body)
 		},
 	)
 }
@@ -559,7 +622,7 @@
 					none
 				}
 				[
-					#if active_ref != none {
+					#if should_store_ref(active_ref, continued: continued, of: of) {
 						store_block_ref(active_ref)
 					}
 					#environment_box(
@@ -579,6 +642,7 @@
 							body,
 							scope: scope_id,
 							continued: continued,
+							offset: equation_offset(active_ref, continued: continued),
 							ref_key: if active_ref != none { active_ref.at("key") } else {
 								none
 							},
