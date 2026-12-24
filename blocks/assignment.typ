@@ -5,23 +5,16 @@ theme_state,
 )
 #import "../core/colors.typ": get_colors
 #import "base.typ": (
-block_ref, environment_box, equation_offset, latest_block_ref, make_block_meta, resolve_block_ref,
+block_ref, environment_box, equation_offset, make_block_meta, resolve_block_ref,
 should_store_ref, store_block_ref, with_local_equations,
 )
 
-// `local_equation_scope` always holds the scope itself. When a continuation took
-// that scope from the state, the kind is noted here too, and `solution` looks
-// the scope up directly. Reading the copied value would cost one more layout
-// pass, which `problem_continue` plus `solution_continue` cannot spare.
-#let _scope_source = state("phiamble-scope-source", none)
-#let _publish_scope(kind, scope, continued: false, of: none) = {
-	local_equation_scope.update(scope)
-	_scope_source.update(if continued and of == none { kind } else { none })
-}
-#let _published_scope() = {
-	let source = _scope_source.get()
-	let latest = if source != none { latest_block_ref(source) }
-	if latest != none { latest.scope } else { local_equation_scope.get() }
+// Leaves the scope for the solutions that follow. Usually it is still the
+// current one when a block is continued. Writing back a value that was read from
+// the state would then only cost another layout pass, which `problem_continue`
+// plus `solution_continue` cannot spare.
+#let _publish_scope(scope) = {
+	if local_equation_scope.get() != scope { local_equation_scope.update(scope) }
 }
 
 /// Numbered problem block with local equation numbering.
@@ -91,7 +84,7 @@ should_store_ref, store_block_ref, with_local_equations,
 			} else {
 				none
 			}
-			_publish_scope("problem", scope_id, continued: continued, of: of)
+			if continued { _publish_scope(scope_id) } else { local_equation_scope.update(scope_id) }
 
 			[
 				#if should_store_ref(active_ref, continued: continued, of: of) {
@@ -169,7 +162,7 @@ should_store_ref, store_block_ref, with_local_equations,
 		)
 	}
 	let scope = if continued { prior_ref.at("scope") } else {
-		_published_scope()
+		local_equation_scope.get()
 	}
 	let display_name = if name != none { name } else if continued {
 		prior_ref.at("name", default: none)
@@ -279,7 +272,7 @@ should_store_ref, store_block_ref, with_local_equations,
 				prior_ref.at("name", default: none)
 			}
 			let active_ref = prior_ref
-			_publish_scope("exercise", scope_id, continued: true, of: of)
+			_publish_scope(scope_id)
 
 			[
 				#if should_store_ref(active_ref, continued: true, of: of) {
@@ -335,7 +328,7 @@ should_store_ref, store_block_ref, with_local_equations,
 				} else {
 					none
 				}
-				_publish_scope("exercise", scope_id)
+				local_equation_scope.update(scope_id)
 
 				[
 					#if active_ref != none {
@@ -390,7 +383,7 @@ should_store_ref, store_block_ref, with_local_equations,
 				} else {
 					none
 				}
-				_publish_scope("exercise", display_num)
+				local_equation_scope.update(display_num)
 
 				[
 					#if active_ref != none {
