@@ -1,0 +1,51 @@
+# Publishes a release whenever `version` in typst.toml has none yet. To release:
+# raise the version, add its section to CHANGELOG.md, and merge to main.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look for a new version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' typst.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: typst-community/setup-typst@v5
+        if: steps.version.outputs.new
+        with:
+          typst-version: "0.15.1"
+      - name: Publish
+        if: steps.version.outputs.new
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v heading="## $VERSION " '/^## / { on = index($0, heading) == 1; next } on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+          typst compile --root . docs/cheatsheet.typ cheatsheet.pdf
+          gh release create "v$VERSION" cheatsheet.pdf --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

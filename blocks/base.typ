@@ -7,6 +7,9 @@
 #let normalize_block_name(name) = {
 	if name == none {
 		none
+	} else if type(name) == array {
+		// Pieces that already have their parentheses, as in "(a) (Lagrange)".
+		name.join([ ])
 	} else if (
 	type(name) == str and name.starts-with("(") and name.ends-with(")")
 	) {
@@ -14,6 +17,39 @@
 	} else {
 		[(#name)]
 	}
+}
+
+/// Whether a block body holds nothing but spaces, metadata and notes to self.
+#let is_blank(body) = {
+	if body == none { return true }
+	if type(body) != content { return body == "" }
+	let func = body.func()
+	if func in (parbreak, [ ].func(), metadata) { return true }
+	if func != [].func() { return false }
+	// A note to self is its record followed by whatever it draws.
+	let after_note = false
+	for child in body.children {
+		let is_note = (
+			child.func() == metadata and type(child.value) == dictionary
+				and "phiamble-note" in child.value
+		)
+		if not after_note and not is_blank(child) { return false }
+		after_note = is_note
+	}
+	true
+}
+
+/// Ends `body` with a QED square on the right, also when it needs a new line.
+/// Blank bodies get none: nothing has been shown yet.
+#let with_qed(body, proven: true) = {
+	if is_blank(body) { return body }
+	// Only a sequence may be taken apart: tables, grids and stacks have
+	// `children` too.
+	let parts = if body.func() == [].func() { body.children } else { (body,) }
+	while parts.len() > 0 and parts.last().func() in (parbreak, [ ].func()) {
+		let _ = parts.pop()
+	}
+	parts.join() + h(1fr) + box(width: 0pt) + h(1fr) + if proven { $square.filled$ } else { $square.stroked$ }
 }
 
 #let block_gap = 14pt

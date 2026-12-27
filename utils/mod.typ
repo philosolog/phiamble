@@ -25,8 +25,9 @@
 	}
 }
 
-/// Renders an underbrace with a non-wrapping annotation label.
-#let underbrace(eq, label, note: none, label_width: 0pt) = {
+/// Renders an underbrace with a non-wrapping annotation label. The label takes
+/// up its own width; `label_width: 0pt` lets it hang over its neighbours.
+#let underbrace(eq, label, note: none, label_width: auto) = {
 	let annotation = if note == none {
 		label
 	} else {
@@ -41,18 +42,20 @@
 	math.underbrace(eq, brace_label(annotation, width: label_width))
 }
 
-/// Inline math box with theme-aware stroke.
+/// Frame around math, on the baseline of its surroundings: `$boxed(x = 1)$`,
+/// `#boxed($x = 1$)`, or `#boxed($ x = 1 $)` for display size.
 #let boxed(eq) = context {
 	let colors = get_colors(theme_state.get())
-	box(
-		fill: none,
-		stroke: 0.5pt + colors.text,
-		inset: (x: 2pt, top: 2pt, bottom: 4pt),
-		outset: (y: 2pt),
-		radius: 0pt,
-		baseline: 4pt,
-		eq,
-	)
+	// From math, `eq` arrives as loose symbols that must go back into math.
+	let is_words(it) = it.func() in (text, [ ].func())
+	let body = if type(eq) != content { $#eq$ } else if (
+		eq.func() == math.equation or is_words(eq)
+			or (eq.func() == [].func() and eq.children.all(is_words))
+	) { eq } else { $#eq$ }
+	box(stroke: 0.5pt + colors.text, inset: (x: 3pt), outset: (y: 3pt), {
+		set text(top-edge: "bounds", bottom-edge: "bounds")
+		body
+	})
 }
 
 // --- Layout Utilities ---

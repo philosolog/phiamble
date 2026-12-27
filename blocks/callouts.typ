@@ -1,9 +1,9 @@
 // Proofs and callout blocks.
-#import "../core/state.typ": theme_state
+#import "../core/state.typ": part_counter, theme_state
 #import "../core/colors.typ": get_colors
 #import "base.typ": (
 block_ref, environment_box, equation_offset, resolve_block_ref, should_store_ref,
-store_block_ref, with_local_equations,
+store_block_ref, with_local_equations, with_qed,
 )
 
 // Shared constructor for unnumbered callouts.
@@ -151,14 +151,10 @@ store_block_ref, with_local_equations,
 		none
 	}
 	let show_qed = qed and not continuing
-	let content = if show_qed {
-		let qed_symbol = if proven { $square.filled$ } else { $square.stroked$ }
-		body + h(1fr) + qed_symbol
-	} else {
-		body
-	}
+	let content = if show_qed { with_qed(body, proven: proven) } else { body }
 
 	[
+		#if not continued { part_counter.update(0) }
 		#if fresh_ref_key != none { counter("proof-ref-serial").step() }
 		#if should_store_ref(active_ref, continued: continued, of: of) {
 			store_block_ref(active_ref)
@@ -190,5 +186,6 @@ store_block_ref, with_local_equations,
 #let note = make_callout_environment("note", "Note", "note", "note_fill")
 /// Recall callout block.
 #let recall = make_callout_environment("recall", "Recall", "recall", "recall_fill")
-/// `TODO` callout block.
-#let todo = make_callout_environment("todo", "TODO", "todo", "todo_fill")
+#let _todo = make_callout_environment("todo", "TODO", "todo", "todo_fill")
+/// `TODO` callout block. Always visible, and listed by `review_list`.
+#let todo(body, ..args) = [#metadata(("phiamble-note": "todo", body: body))<phiamble-note>#_todo(body, ..args)]

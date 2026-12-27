@@ -129,6 +129,9 @@
 
 #let resolve_theme(theme: "github-light") = if theme in (auto, none) { "github-light" } else { theme }
 
+/// The light counterpart of a theme, for handing in and printing.
+#let print_theme(theme) = if is_academic_theme(theme) { "academic" } else { "github-light" }
+
 #let theme_presets = (
 	"academic": (palette: academic_colors, is_dark: false),
 	"academic-dark": (palette: academic_dark_colors, is_dark: true),

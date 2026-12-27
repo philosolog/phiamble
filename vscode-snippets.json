@@ -136,5 +136,80 @@
     ],
     "description": "Theme-aware boxed equation",
     "scope": "typst"
+  },
+  "Parts": {
+    "prefix": "parts",
+    "body": [
+      "#parts[",
+      "\t+ $1",
+      "\t+ $0",
+      "]"
+    ],
+    "description": "Lettered parts (a), (b)",
+    "scope": "typst"
+  },
+  "Solution to a part": {
+    "prefix": "solp",
+    "body": [
+      "#solution(part: auto)[",
+      "\t$0",
+      "]"
+    ],
+    "description": "Solution titled (a), then (b), ...",
+    "scope": "typst"
+  },
+  "Hint": {
+    "prefix": "hint",
+    "body": [
+      "#hint[$0]"
+    ],
+    "description": "Hint",
+    "scope": "typst"
+  },
+  "Question to self": {
+    "prefix": "qq",
+    "body": [
+      "#q[$0]"
+    ],
+    "description": "Question to self, shown with notes on",
+    "scope": "typst"
+  },
+  "Later": {
+    "prefix": "later",
+    "body": [
+      "#later[$0]"
+    ],
+    "description": "Something to finish, shown with notes on",
+    "scope": "typst"
+  },
+  "Plot": {
+    "prefix": "plot",
+    "body": [
+      "#plot(domain: (${1:0}, ${2:4}), (x => ${3:x * x}, \\$${4:x^2}\\$))$0"
+    ],
+    "description": "Function plot with a legend",
+    "scope": "typst"
+  },
+  "Markov chain": {
+    "prefix": "chain",
+    "body": [
+      "#chain(\\$mat($0)\\$)"
+    ],
+    "description": "State diagram of a transition matrix",
+    "scope": "typst"
+  },
+  "Homework": {
+    "prefix": "hw",
+    "body": [
+      "#import \"${1:course.typ}\": *",
+      "#show: homework.with(${2:1}, due: deadline(year: ${3:2027}, month: ${4:1}, day: ${5:15}))",
+      "",
+      "#problem[",
+      "\t$0",
+      "]",
+      "#solution[]"
+    ],
+    "description": "Homework file that uses a course.typ",
+    "scope": "typst"
   }
 }

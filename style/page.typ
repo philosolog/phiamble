@@ -2,10 +2,11 @@
 #import "../core/state.typ": (
 	continued_block_refs, main_math_font, main_text_font, numbered_block_figures,
 	render_mode_state,
-	reset_counters, resolve_solutions, solutions_state, theme_state,
+	notes_state, reset_counters, resolve_notes, resolve_solutions, resolve_switch,
+	solutions_state, theme_state,
 )
 #import "../core/state.typ": problem_counter
-#import "../core/colors.typ": get_colors, resolve_theme, is_academic_theme, is_dark_theme
+#import "../core/colors.typ": get_colors, is_academic_theme, is_dark_theme, print_theme, resolve_theme
 #import "lilaq.typ": phiamble_diagram_theme
 #import "dates.typ": format_date
 #import "../blocks/base.typ": block_meta, normalize_block_name
@@ -21,14 +22,20 @@
 /// - named_refs (bool): `@label` to a named block reads "Theorem 3 (Lagrange)".
 /// - cjk_font (str, array, none): Font(s) for Chinese and Japanese characters;
 ///   Latin text keeps the main font.
+/// - print (auto, bool): Swaps a dark theme for its light one. `auto` reads
+///   `--input print=true`.
 /// - body (content): The content to style.
 #let setup_theme(
 	theme: auto,
 	named_refs: false,
 	cjk_font: none,
+	print: auto,
 	body,
 ) = {
 	let active_theme = resolve_theme(theme: theme)
+	if resolve_switch(print, "print", default: "false") {
+		active_theme = print_theme(active_theme)
+	}
 	theme_state.update(active_theme)
 	let colors = get_colors(active_theme)
 	set page(fill: colors.bg)
@@ -174,6 +181,9 @@
 /// - cjk_font (str, array, none): See `setup_theme`. Off by default.
 /// - solutions (auto, bool): Whether `solution` blocks render. `auto` reads
 ///   `typst compile ... --input solutions=false`; defaults to on.
+/// - notes (auto, bool): Whether `q` and `later` render. `auto` reads
+///   `--input notes=true`; defaults to off.
+/// - print (auto, bool): See `setup_theme`.
 /// - render_mode (string): Either "paged" (default) or "html" (skips headers/footers).
 /// - running_header (bool): Whether paged output includes the running header.
 /// - show_title_block (bool): Whether to render the default title/metadata block.
@@ -194,6 +204,8 @@
 	named_refs: false,
 	cjk_font: none,
 	solutions: auto,
+	notes: auto,
+	print: auto,
 	render_mode: "paged",
 	running_header: true,
 	show_title_block: true,
@@ -206,6 +218,9 @@
 	let due = format_date(due, field: "due")
 	let date = format_date(date, field: "date")
 	let active_theme = resolve_theme(theme: theme)
+	if resolve_switch(print, "print", default: "false") {
+		active_theme = print_theme(active_theme)
+	}
 	let first = if start < 1 { 1 } else { start }
 	let requested_prob_start = if prob_start == auto { first } else { prob_start }
 	let active_prob_start = if requested_prob_start < 1 { 1 } else {
@@ -213,6 +228,7 @@
 	}
 	render_mode_state.update(render_mode)
 	solutions_state.update(resolve_solutions(solutions))
+	notes_state.update(resolve_notes(notes))
 	reset_counters(start: first)
 	problem_counter.update(active_prob_start - 1)
 	continued_block_refs.update((:))
@@ -297,7 +313,7 @@
 
 	set page(..page_args)
 
-	show: setup_theme.with(theme: active_theme, named_refs: named_refs, cjk_font: cjk_font)
+	show: setup_theme.with(theme: active_theme, print: false, named_refs: named_refs, cjk_font: cjk_font)
 
 	// ─── TITLE BLOCK — Official centered header ───
 	if show_title_block and title != none and is_academic_theme(active_theme) {
