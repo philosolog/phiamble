@@ -37,9 +37,6 @@
 
 // --- Measures & Integration ---
 
-/// Upright differential "d".
-#let dd = math.upright("d")
-
 /// Standard integral with differential: `mint(f, measure: mu)` -> \int f d\mu.
 /// Supports `over` for domain: `mint(f, measure: mu, over: Omega)`.
 #let mint(body, measure: none, over: none) = {
@@ -47,12 +44,12 @@
 	if measure == none {
 		$#i #body$
 	} else {
-		$#i #body thin dd #measure$
+		$#i #body thin dif #measure$
 	}
 }
 
 /// Radon-Nikodym derivative: `rn(nu, mu)` -> dnu / dmu.
-#let rn(nu, mu) = $frac(dd #nu, dd #mu)$
+#let rn(nu, mu) = $frac(dif #nu, dif #mu)$
 
 /// Pushforward measure: `push(mu, f)` -> f_* mu.
 #let push(measure, mapping) = $#mapping _* #measure$

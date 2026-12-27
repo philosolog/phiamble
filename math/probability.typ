@@ -27,10 +27,11 @@
 } else {
 	$EE lr([#random-var mid(|) #given])$
 }
-/// Expectation alias compatible with Typst math mode.
-#let Exp = E
-/// Exponential distribution: `Exponential(lambda)` in math mode.
-#let Exponential(rate) = $#op("Exp") lr((#rate))$
+/// `E` for math mode, where a bare `E(X)` stays a letter: `Ex(X, given: Y)`.
+#let Ex = E
+/// Exponential distribution: `Exp(lambda)` or `Exponential(lambda)`.
+#let Exp(rate) = $#op("Exp") lr((#rate))$
+#let Exponential = Exp
 /// Indicator of an event/set: `ind($A$)`.
 #let ind(event) = $upright(bold(1))_(#event)$
 /// Variance operator.

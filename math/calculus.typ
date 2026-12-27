@@ -82,37 +82,37 @@
 	}
 }
 
-/// Partial derivative fraction helper: `pdv(x)`, `pdv(y, x)`, `pdv(y, x, n: 2)`.
+// Whether a third argument is an order, as in `pdv(f, x, 2)`.
+#let _is_order(it) = type(it) == int or (
+	type(it) == content and it.func() == text and it.text.match(regex("^\\d+$")) != none
+)
+
+/// Partial derivative: `pdv(x)`, `pdv(f, x)`, `pdv(f, x, 2)`, `pdv(f, x, n: k)`.
+/// More variables give a mixed partial, `pdv(f, x, y)`; repeated neighbours are
+/// collected, `pdv(f, x, x, y)`.
 #let pdv(..args, n: none) = {
 	let a = args.pos()
+	assert(a.len() > 0, message: "pdv expects a variable")
 	let d = $partial$
-	let has_positional_order = a.len() == 3
-	let has_named_order = n != none
-	if has_positional_order and has_named_order {
-		panic(
-			"pdv: pass derivative order either as 3rd positional arg or as n:, not both",
-		)
+	let (top, vars) = if a.len() == 1 { (none, a) } else { (a.first(), a.slice(1)) }
+	if vars.len() == 2 and _is_order(vars.last()) {
+		assert(n == none, message: "pdv: pass the order either as 3rd argument or as n:, not both")
+		n = vars.pop()
 	}
-	let order = if has_named_order {
-		n
-	} else if has_positional_order {
-		a.at(2)
-	} else {
-		1
+	if n == 1 { n = none }
+	if n != none {
+		assert(vars.len() == 1, message: "pdv: n: goes with one variable; repeat variables instead")
+		return $frac(#d^#n #top, #d #vars.first()^#n)$
 	}
-
-	if a.len() == 1 {
-		let x = a.at(0)
-		if order == 1 { $frac(#d, #d #x)$ } else { $frac(#d^#order, #d #x^#order)$ }
-	} else if a.len() == 2 or a.len() == 3 {
-		let y = a.at(0)
-		let x = a.at(1)
-		if order == 1 { $frac(#d #y, #d #x)$ } else {
-			$frac(#d^#order #y, #d #x^#order)$
+	if vars.len() == 1 { return $frac(#d #top, #d #vars.first())$ }
+	let groups = ()
+	for var in vars {
+		if groups.len() > 0 and groups.last().first() == var { groups.last().last() += 1 } else {
+			groups.push((var, 1))
 		}
-	} else {
-		panic("pdv expects 1, 2, or 3 positional arguments")
 	}
+	let below = groups.map(((var, k)) => if k == 1 { $#d #var$ } else { $#d #var^#k$ }).join($thin$)
+	$frac(#d^#vars.len() #top, #below)$
 }
 
 /// Cancel to value: `cancelsto($x - x$, 0)` draws a diagonal arrow and tip label.

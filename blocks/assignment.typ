@@ -1,12 +1,13 @@
 // Assignment/problem/solution blocks.
 #import "../core/state.typ": (
-exercise_counter, local_equation_scope, problem_counter, solutions_state,
-theme_state,
+exercise_counter, local_equation_scope, part_counter, problem_counter,
+solution_part_counter, solutions_state, theme_state,
 )
 #import "../core/colors.typ": get_colors
 #import "base.typ": (
-block_ref, environment_box, equation_offset, make_block_meta, resolve_block_ref,
-should_store_ref, store_block_ref, with_local_equations,
+block_ref, environment_box, equation_offset, make_block_meta,
+normalize_block_name, resolve_block_ref, should_store_ref, store_block_ref,
+with_local_equations, with_qed,
 )
 
 // Which kind of block published the current scope, if `*_continue` can go on from
@@ -24,6 +25,10 @@ should_store_ref, store_block_ref, with_local_equations,
 	)
 	if not is_current { local_equation_scope.update(scope) }
 	_scope_source.update(if linked { kind } else { none })
+	if not continued {
+		part_counter.update(0)
+		solution_part_counter.update(0)
+	}
 }
 
 /// Numbered problem block with local equation numbering.
@@ -152,11 +157,14 @@ should_store_ref, store_block_ref, with_local_equations,
 	}
 }
 
-/// Solution block. By default appends a filled QED square.
+/// Solution block. Appends a filled QED square, unless the solution is blank.
+/// `part: auto` titles consecutive solutions (a), (b), ... within a problem;
+/// `part: "c"` picks the letter.
 /// Renders nothing while solutions are off (see `setup_page(solutions:)`).
 #let _solution(
 	body,
 	name: none,
+	part: none,
 	breakable: true,
 	proven: true,
 	qed: true,
@@ -176,7 +184,14 @@ should_store_ref, store_block_ref, with_local_equations,
 	let scope = if continued { prior_ref.at("scope") } else {
 		local_equation_scope.get()
 	}
-	let display_name = if name != none { name } else if continued {
+	let part_name = if part == auto {
+		numbering("(a)", solution_part_counter.get().first() + 1)
+	} else if part != none { "(" + str(part) + ")" }
+	if part == auto { solution_part_counter.step() }
+	if not continued { part_counter.update(0) }
+	let display_name = if part_name != none and name != none {
+		(part_name, normalize_block_name(name))
+	} else if part_name != none { part_name } else if name != none { name } else if continued {
 		prior_ref.at("name", default: none)
 	} else { none }
 	let fresh_ref_key = if not continued and ref == none and continuing {
@@ -203,18 +218,7 @@ should_store_ref, store_block_ref, with_local_equations,
 		none
 	}
 	let show_qed = qed and not continuing
-	let content = if show_qed {
-		let qed_symbol = if proven { $square.filled$ } else { $square.stroked$ }
-		// Only a sequence may be taken apart: tables, grids and stacks have
-		// `children` too.
-		let parts = if body.func() == [].func() { body.children } else { (body,) }
-		while parts.len() > 0 and parts.last().func() in (parbreak, [ ].func()) {
-			let _ = parts.pop()
-		}
-		parts.join() + h(1fr) + qed_symbol
-	} else {
-		body
-	}
+	let content = if show_qed { with_qed(body, proven: proven) } else { body }
 
 	[
 		#if should_store_ref(active_ref, continued: continued, of: of) {

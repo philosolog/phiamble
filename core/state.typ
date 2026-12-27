@@ -4,13 +4,22 @@
 /// Current rendering mode key. Written by `setup_page`.
 #let render_mode_state = state("render_mode", "paged")
 
-/// Whether `solution` blocks render. `auto` reads `--input solutions=...`
+/// A switch that `auto` reads from the command line, `--input name=...`
 /// (anything but "false", "0", "no" or "off" counts as on).
-#let resolve_solutions(value) = if value == auto {
-	lower(sys.inputs.at("solutions", default: "true")) not in ("false", "0", "no", "off")
+#let resolve_switch(value, name, default: "true") = if value == auto {
+	lower(sys.inputs.at(name, default: default)) not in ("false", "0", "no", "off")
 } else {
 	value
 }
+/// Whether `solution` blocks render: `--input solutions=false` hides them.
+#let resolve_solutions(value) = resolve_switch(value, "solutions")
+/// Whether notes to self (`q`, `later`) render: `--input notes=true` shows them.
+#let resolve_notes(value) = resolve_switch(value, "notes", default: "false")
+/// Current notes setting. Written by `setup_page`.
+#let notes_state = state("phiamble-notes", resolve_notes(auto))
+/// Letters `part` blocks, and solutions with `part: auto`.
+#let part_counter = counter("phiamble-part")
+#let solution_part_counter = counter("phiamble-solution-part")
 /// Current solutions setting. Starts from the command line, so it works even
 /// without `setup_page`; `setup_page(solutions: ...)` overrides it.
 #let solutions_state = state("solutions", resolve_solutions(auto))

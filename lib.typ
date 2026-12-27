@@ -17,6 +17,12 @@
 #import "style/fletcher.typ" as fletcher
 #import "style/page.typ": setup_page, setup_theme
 #import "style/dates.typ": deadline
+#import "style/course.typ": course_templates
+#import "style/chain.typ": chain
+#import "style/plots.typ": (
+	epsdelta_plot, long_call, long_put, number_line, payoff_plot, plot,
+	secant_plot, short_call, short_put,
+)
 
 // --- Templates ---
 // Vendored from arkheion 0.1.3 (MIT, see templates/arkheion/LICENSE).
@@ -28,6 +34,8 @@
 #import "blocks/callouts.typ": *
 #import "blocks/assignment.typ": *
 #import "blocks/continuations.typ": *
+#import "blocks/parts.typ": part, parts
+#import "blocks/notes.typ": hint, later, q, review_list
 
 // --- Mathematics ---
 #import "math/symbols.typ": *
@@ -36,6 +44,8 @@
 #import "math/analysis.typ": *
 #import "math/probability.typ": *
 #import "math/measure-theory.typ": *
+#import "math/stochastic.typ": ito, qcov, qv
+#import "math/finance.typ": NPV, PV, FV, annuity, disc
 #import "utils/mod.typ": *
 
 // --- Re-exports as Namespaces ---

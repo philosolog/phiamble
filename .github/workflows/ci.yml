@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: "0.15.1"
+      - name: Compile every test and the cheat sheet
+        run: |
+          failed=0
+          for file in tests/*.typ docs/*.typ; do
+            echo "::group::$file"
+            typst compile --root . "$file" out.pdf || { failed=1; echo "::error file=$file::does not compile"; }
+            echo "::endgroup::"
+          done
+          exit $failed

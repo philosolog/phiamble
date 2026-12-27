@@ -2,19 +2,20 @@
 #let native-exponential = $exp(x)$
 #import "../lib.typ": *
 
-#assert.eq(Exp, E)
+#assert.eq(Ex, E)
 #let x = $X$
 #let y = $Y$
-#assert.eq(Exp(x), $EE #x$)
+#assert.eq(Ex(x), $EE #x$)
 #let grouped = $(X + Y)$
-#assert.eq(Exp(grouped), $EE #grouped$)
-#assert.eq(Exp(x, given: y), $EE lr([#x mid(|) #y])$)
+#assert.eq(Ex(grouped), $EE #grouped$)
+#assert.eq(Ex(x, given: y), $EE lr([#x mid(|) #y])$)
 #assert.eq($exp(x)$, native-exponential)
 #let rate = $lambda$
+#assert.eq(Exponential, Exp)
 #assert.eq(Exponential(rate), $op("Exp") lr((#rate))$)
 
-$Exp(X)$
-$Exp((X + Y))$
-$Exp(X, given: Y)$
+$Ex(X)$
+$Ex((X + Y))$
+$Ex(X, given: Y)$
 $exp(x)$
-$X tilde Exponential(lambda)$
+$X tilde Exp(lambda)$
